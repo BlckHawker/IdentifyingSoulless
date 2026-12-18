@@ -6,12 +6,14 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 using KModkit;
 
+//Todo: Add caps lock featur while pressing
+//Todo: Replace audio system to be controllable by game
+//Todo: Add keyboard support
 public class IdentifyingSoullessScript : MonoBehaviour
 {
 	public KMAudio Audio;
     public KMBombInfo Bomb;
     public KMBombModule Module;
-	public AudioSource SoullessMusic;
 	
 	public KMSelectable[] TypableText;
 	public KMSelectable[] ShiftButtons;
@@ -113,12 +115,9 @@ public class IdentifyingSoullessScript : MonoBehaviour
 	{
 		Startup = true;
 		Debug.LogFormat("[Identifying Soulless #{0}] Unless you are using this log to report a bug or to check after you defused/exploded, you must now FC Soulless 4.", moduleId);
-        SoullessMusic.clip = NotBuffer[0];
-		SoullessMusic.Play();
-        while (SoullessMusic.isPlaying)
-		{
-			yield return new WaitForSecondsRealtime(0.001f);
-		}
+		AudioClip intro = NotBuffer[0];
+		Audio.PlaySoundAtTransform(intro.name, transform);
+        yield return new WaitForSecondsRealtime(intro.length);
 		Playable = true;
 		Startup = false;
 	}
@@ -126,8 +125,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
 	void TypableKey(int KeyPress)
 	{
 		TypableText[KeyPress].AddInteractionPunch(.2f);
-        SoullessMusic.clip = NotBuffer[1];
-        SoullessMusic.Play();
+        Audio.PlaySoundAtTransform(NotBuffer[1].name, transform);
 		if (Playable && Enterable)
 		{
 			float width = 0;
@@ -157,8 +155,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
 	void PressBackspace()
 	{
 		Backspace.AddInteractionPunch(.2f);
-        SoullessMusic.clip = NotBuffer[1];
-        SoullessMusic.Play();
+        Audio.PlaySoundAtTransform(NotBuffer[1].name, transform);
         if (Playable)
 		{
 			if (TextBox.text.Length != 0)
@@ -173,8 +170,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
 	void PressSpaceBar()
 	{
 		SpaceBar.AddInteractionPunch(.2f);
-        SoullessMusic.clip = NotBuffer[1];
-        SoullessMusic.Play();
+        Audio.PlaySoundAtTransform(NotBuffer[1].name, transform);
         if (Playable && Enterable)
 		{
 			float width = 0;
@@ -213,8 +209,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
 	void PressEnter()
 	{
 		Enter.AddInteractionPunch(.2f);
-        SoullessMusic.clip = NotBuffer[1];
-        SoullessMusic.Play();
+        Audio.PlaySoundAtTransform(NotBuffer[1].name, transform);
         if (TextBox.text == "" && Enterable)
         {
             StartCoroutine(PlayTheQueue());
@@ -228,8 +223,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
 	void PressShift(int Shifting)
 	{
 		ShiftButtons[Shifting].AddInteractionPunch(.2f);
-        SoullessMusic.clip = NotBuffer[1];
-        SoullessMusic.Play();
+        Audio.PlaySoundAtTransform(NotBuffer[1].name, transform);
         if (Shifted == true)
 		{
 			Shifted = false;
@@ -276,12 +270,8 @@ public class IdentifyingSoullessScript : MonoBehaviour
             StoredSection = index;
             Debug.LogFormat("[Identifying Soulless #{0}] The section played: {1}", moduleId, PlayTheSection.name);
         }
-        SoullessMusic.clip = PlayTheSection;
-        SoullessMusic.Play();
-		while (SoullessMusic.isPlaying)
-        {
-            yield return new WaitForSecondsRealtime(0.001f);
-        }
+        Audio.PlaySoundAtTransform(PlayTheSection.name, transform);
+        yield return new WaitForSecondsRealtime(PlayTheSection.length);
 		Playable = true;
 		ActiveBorder = false;
 		Enterable = true;
@@ -302,14 +292,12 @@ public class IdentifyingSoullessScript : MonoBehaviour
 				Debug.LogFormat("[Identifying Soulless #{0}] You submitted {1}, and successfully identified three sections in a row.", moduleId, Analysis);
                 if (Bomb.GetTime() < 60)
                 {
-                    SoullessMusic.clip = NotBuffer[10];
-                    SoullessMusic.Play();
+                    Audio.PlaySoundAtTransform(NotBuffer[10].name, transform);
                     LightBulbs[2].material = TheLights[1];
                 }
                 else if (SolveSound == 0)
                 {
-                    SoullessMusic.clip = NotBuffer[5];
-                    SoullessMusic.Play();
+                    Audio.PlaySoundAtTransform(NotBuffer[5].name, transform);
                     yield return new WaitForSecondsRealtime(0.05f);
                     LightBulbs[2].material = TheLights[1];
                     yield return new WaitForSecondsRealtime(1.05f);
@@ -373,8 +361,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
                 }
                 else
                 {
-                    SoullessMusic.clip = NotBuffer[3];
-                    SoullessMusic.Play();
+                    Audio.PlaySoundAtTransform(NotBuffer[3].name, transform);
                     LightBulbs[0].material = TheLights[1];
                     LightBulbs[1].material = TheLights[0];
                     yield return new WaitForSecondsRealtime(0.216f);
@@ -450,8 +437,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
 				Animating1 = true;
                 if (Analysis == "Message To Blue")
                 {
-                    SoullessMusic.clip = NotBuffer[9];
-                    SoullessMusic.Play();
+                    Audio.PlaySoundAtTransform(NotBuffer[9].name, transform);
                     LightBulbs[Stages-1].material = TheLights[1];
                     TextBox.text = "Message To Blue:";
                     yield return new WaitForSecondsRealtime(0.27f);
@@ -485,7 +471,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
                 }
                 else if (Analysis == "Break These Chains")
                 {
-                    SoullessMusic.PlayOneShot(NotBuffer[11]);
+					Audio.PlaySoundAtTransform(NotBuffer[11].name, transform);
                     LightBulbs[Stages - 1].material = TheLights[1];
                     TextBox.text = "Break these chains";
                     yield return new WaitForSeconds(1.125f);
@@ -506,27 +492,30 @@ public class IdentifyingSoullessScript : MonoBehaviour
                     TextBox.text = "";
                 }
                 else {
+					AudioClip clip;
                     if (PlayTheSection.name == "Machinations")
                     {
-                        SoullessMusic.clip = NotBuffer[6];
+                        clip = NotBuffer[6];
                     }
                     else if (PlayTheSection.name == "Caged")
                     {
-                        SoullessMusic.clip = NotBuffer[7];
+                        clip = NotBuffer[7];
                     }
                     else if (PlayTheSection.name == "Outro")
                     {
-                        SoullessMusic.clip = NotBuffer[8];
+                        clip = NotBuffer[8];
                     }
                     else
-                        SoullessMusic.clip = NotBuffer[2];
-                    SoullessMusic.Play();
-                    while (SoullessMusic.isPlaying)
+                        clip = NotBuffer[2];
+					Audio.PlaySoundAtTransform(clip.name, transform);
+					float time = 0f;
+                    while (time < clip.length)
                     {
                         LightBulbs[Stages - 1].material = TheLights[1];
                         yield return new WaitForSecondsRealtime(0.075f);
                         LightBulbs[Stages - 1].material = TheLights[0];
                         yield return new WaitForSecondsRealtime(0.075f);
+                        time += Time.deltaTime + (0.075f * 2);
                     }
                     LightBulbs[Stages - 1].material = TheLights[1];
                 }
@@ -540,8 +529,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
 		{
 			Debug.LogFormat("[Identifying Soulless #{0}] You submitted {1}. That's sad.", moduleId, Analysis);
 			Animating1 = true;
-			SoullessMusic.clip = NotBuffer[4];
-			SoullessMusic.Play();
+			Audio.PlaySoundAtTransform(NotBuffer[4].name, transform);
 			Enterable = false;
 			
 			LightBulbs[0].material = TheLights[2];
