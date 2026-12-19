@@ -1,10 +1,9 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
-//Todo: Figure out why zooming in/out (on trackpad) causes keyboard press to play. See if it's caused by mouse wheel zoom
-//Todo: Change the yield return new WaitForSecondsRealtime(.1f); back to the orignal times
 public class IdentifyingSoullessScript : MonoBehaviour
 {
 	public KMAudio Audio;
@@ -155,13 +154,6 @@ public class IdentifyingSoullessScript : MonoBehaviour
                     ShiftButtons[j].OnInteract();
                 }
             }
-            for (int k = 0; k < UselessKeys.Count(); k++)
-            {
-                if (Input.GetKeyDown(UselessKeys[k]) && k != 1)
-                {
-                    UselessButtons[k].OnInteract();
-                }
-            }
             for (int l = 0; l < OtherKeys.Count(); l++)
             {
                 if (Input.GetKeyDown(OtherKeys[l]))
@@ -195,8 +187,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
 		Debug.LogFormat("[Identifying Soulless #{0}] Unless you are using this log to report a bug or to check after you defused/exploded, you must now FC Soulless 4.", moduleId);
 		AudioClip intro = NotBuffer[0];
 		Audio.PlaySoundAtTransform(intro.name, transform);
-        yield return new WaitForSecondsRealtime(.1f);
-        //yield return new WaitForSecondsRealtime(intro.length);
+        yield return new WaitForSecondsRealtime(intro.length);
 		Playable = true;
 		Startup = false;
 	}
@@ -205,7 +196,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
 	{
 		TypableText[KeyPress].AddInteractionPunch(.2f);
         Audio.PlaySoundAtTransform(NotBuffer[1].name, transform);
-		if (Playable && Enterable)
+        if (Playable && Enterable)
 		{
 			float width = 0;
 			foreach (char symbol in TextBox.text)
@@ -301,7 +292,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
     {
         UselessButtons[1].AddInteractionPunch(.2f);
         Audio.PlaySoundAtTransform(NotBuffer[1].name, transform);
-		CapsLocked = !CapsLocked;
+        CapsLocked = !CapsLocked;
         for (int b = 0; b < Text.Length; b++)
         {
             Text[b].text = Shifted ? CapsLocked ? ChangedText[3][b] : ChangedText[1][b] : CapsLocked ? ChangedText[2][b] : ChangedText[0][b];
@@ -345,8 +336,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
             Debug.LogFormat("[Identifying Soulless #{0}] The section played: {1}", moduleId, PlayTheSection.name);
         }
         Audio.PlaySoundAtTransform(PlayTheSection.name, transform);
-        //yield return new WaitForSecondsRealtime(PlayTheSection.length);
-        yield return new WaitForSecondsRealtime(.1f);
+        yield return new WaitForSecondsRealtime(PlayTheSection.length);
         Playable = true;
 		ActiveBorder = false;
 		Enterable = true;
