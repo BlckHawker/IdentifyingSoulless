@@ -6,9 +6,10 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 using KModkit;
 
-//Todo: Add caps lock featur while pressing
-//Todo: Replace audio system to be controllable by game
 //Todo: Add keyboard support
+//Todo: Fix shift so that letters become lower case after letter click
+//Todo: Fix TP
+//Todo: Change the yield return new WaitForSecondsRealtime(.1f); back to the orignal times
 public class IdentifyingSoullessScript : MonoBehaviour
 {
 	public KMAudio Audio;
@@ -33,19 +34,21 @@ public class IdentifyingSoullessScript : MonoBehaviour
 	public TextMesh[] Text;
 	public TextMesh TextBox;
 	public GameObject TheBox;
-	
-	bool Shifted = false;
-	
-	public AudioClip[] NotBuffer;
+
+    bool Shifted = false, CapsLocked = false;
+
+    public AudioClip[] NotBuffer;
     public AudioClip[] SoullessSections;
     private AudioClip PlayTheSection;
-	
-	string[][] ChangedText = new string[2][]{
-		new string[47] {"`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", "\\", "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/"},
-		new string[47] {"~", "!", "@", "#", "$", "%", "^", "&", "*", "(", ")", "_", "+", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "{", "}", "|", "A", "S", "D", "F", "G", "H", "J", "K", "L", ":", "\"", "Z", "X", "C", "V", "B", "N", "M", "<", ">", "?"}
-	};
-	
-	bool Playable = false;
+
+    string[][] ChangedText = new string[4][]{
+        new string[47] {"`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", "\\", "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/"},
+        new string[47] {"~", "!", "@", "#", "$", "%", "^", "&", "*", "(", ")", "_", "+", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "{", "}", "|", "A", "S", "D", "F", "G", "H", "J", "K", "L", ":", "\"", "Z", "X", "C", "V", "B", "N", "M", "<", ">", "?"},
+        new string[47] {"`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "[", "]", "\\", "A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "'", "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/"},
+        new string[47] {"~", "!", "@", "#", "$", "%", "^", "&", "*", "(", ")", "_", "+", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "{", "}", "|", "a", "s", "d", "f", "g", "h", "j", "k", "l", ":", "\"", "z", "x", "c", "v", "b", "n", "m", "<", ">", "?"}
+    };
+
+    bool Playable = false;
 	bool Enterable = false;
 	bool Toggleable = true;
 	int Stages = 0;
@@ -97,7 +100,8 @@ public class IdentifyingSoullessScript : MonoBehaviour
 		Enter.OnInteract += delegate () { PressEnter(); return false; };
 		SpaceBar.OnInteract += delegate () { PressSpaceBar(); return false; };
 		Border.OnInteract += delegate () { PressBorder(); return false; };
-	}
+        UselessButtons[1].OnInteract += delegate () { PressCapsLock(); return false; };
+    }
 	
 	
 	void Start()
@@ -105,8 +109,8 @@ public class IdentifyingSoullessScript : MonoBehaviour
 		this.GetComponent<KMSelectable>().UpdateChildren();
 		Module.OnActivate += Introduction;
 	}
-	
-	void Introduction()
+
+    void Introduction()
 	{
 		StartCoroutine(Reintroduction());
 	}
@@ -117,7 +121,8 @@ public class IdentifyingSoullessScript : MonoBehaviour
 		Debug.LogFormat("[Identifying Soulless #{0}] Unless you are using this log to report a bug or to check after you defused/exploded, you must now FC Soulless 4.", moduleId);
 		AudioClip intro = NotBuffer[0];
 		Audio.PlaySoundAtTransform(intro.name, transform);
-        yield return new WaitForSecondsRealtime(intro.length);
+        yield return new WaitForSecondsRealtime(.1f);
+        //yield return new WaitForSecondsRealtime(intro.length);
 		Playable = true;
 		Startup = false;
 	}
@@ -149,6 +154,9 @@ public class IdentifyingSoullessScript : MonoBehaviour
 					TextBox.text = Copper;
 				}
 			}
+
+			if (Shifted)
+				Shifted = false;
 		}
 	}
 	
@@ -219,38 +227,27 @@ public class IdentifyingSoullessScript : MonoBehaviour
 			StartCoroutine(TheCorrect());
 		}
 	}
-	
-	void PressShift(int Shifting)
+    void PressCapsLock()
+    {
+        UselessButtons[1].AddInteractionPunch(.2f);
+        Audio.PlaySoundAtTransform(NotBuffer[1].name, transform);
+		CapsLocked = !CapsLocked;
+        for (int b = 0; b < Text.Length; b++)
+        {
+            Text[b].text = Shifted ? CapsLocked ? ChangedText[3][b] : ChangedText[1][b] : CapsLocked ? ChangedText[2][b] : ChangedText[0][b];
+        }
+    }
+
+    void PressShift(int Shifting)
 	{
 		ShiftButtons[Shifting].AddInteractionPunch(.2f);
         Audio.PlaySoundAtTransform(NotBuffer[1].name, transform);
-        if (Shifted == true)
-		{
-			Shifted = false;
-			StartingNumber = 0;
-		}
-		
-		else
-		{
-			Shifted = true;
-			StartingNumber = 1;
-		}
-		
-		if (Shifted == true)
-		{
-			for (int b = 0; b < Text.Count(); b++)
-			{
-				Text[b].text = ChangedText[1][b];
-			}
-		}
-		
-		else
-		{
-			for (int a = 0; a < Text.Count(); a++)
-			{
-				Text[a].text = ChangedText[0][a];
-			}
-		}
+        StartingNumber = Shifted ? 0 : 1;
+        Shifted = !Shifted;
+        for (int b = 0; b < Text.Length; b++)
+        {
+            Text[b].text = Shifted ? CapsLocked ? ChangedText[3][b] : ChangedText[1][b] : CapsLocked ? ChangedText[2][b] : ChangedText[0][b];
+        }
 	}
 	
 	IEnumerator PlayTheQueue()
@@ -271,8 +268,9 @@ public class IdentifyingSoullessScript : MonoBehaviour
             Debug.LogFormat("[Identifying Soulless #{0}] The section played: {1}", moduleId, PlayTheSection.name);
         }
         Audio.PlaySoundAtTransform(PlayTheSection.name, transform);
-        yield return new WaitForSecondsRealtime(PlayTheSection.length);
-		Playable = true;
+        //yield return new WaitForSecondsRealtime(PlayTheSection.length);
+        yield return new WaitForSecondsRealtime(.1f);
+        Playable = true;
 		ActiveBorder = false;
 		Enterable = true;
 	}
@@ -642,8 +640,14 @@ public class IdentifyingSoullessScript : MonoBehaviour
 					}
 				}
 			}
-			
-			for (int y = 0; y < parameters.Length - 1; y++)
+
+            if (CapsLocked)
+            {
+                UselessButtons[1].OnInteract();
+                yield return new WaitForSeconds(0.01f);
+            }
+
+            for (int y = 0; y < parameters.Length - 1; y++)
 			{
 				yield return "trycancel The command to type the text given was halted due to a cancel request";
 				foreach (char c in parameters[y+1])
