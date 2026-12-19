@@ -1,12 +1,9 @@
-﻿﻿using System;
-using System.Collections;
-using System.Collections.Generic;
+﻿using System.Collections;
 using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
-using KModkit;
 
-//Todo: Add autosolver
+//Todo: Figure out why zooming in/out (on trackpad) causes keyboard press to play. See if it's caused by mouse wheel zoom
 //Todo: Change the yield return new WaitForSecondsRealtime(.1f); back to the orignal times
 public class IdentifyingSoullessScript : MonoBehaviour
 {
@@ -77,11 +74,12 @@ public class IdentifyingSoullessScript : MonoBehaviour
     int SolveSound = 0;
     int StoredSection = 0;
     int StrikeCount = 0;
-	
-	//Logging
+
+    KMAudio.KMAudioRef StrikeAudoReference;
+
+    //Logging
     static int moduleIdCounter = 1;
     int moduleId;
-    private bool ModuleSolved;
 
 	void Awake()
 	{
@@ -321,6 +319,13 @@ public class IdentifyingSoullessScript : MonoBehaviour
             Text[b].text = Shifted ? CapsLocked ? ChangedText[3][b] : ChangedText[1][b] : CapsLocked ? ChangedText[2][b] : ChangedText[0][b];
         }
 	}
+
+    IEnumerator StopStrikeAudio()
+    {
+        yield return new WaitForSecondsRealtime(NotBuffer[4].length);
+        StrikeAudoReference.StopSound();
+        StrikeAudoReference = null;
+    }
 	
 	IEnumerator PlayTheQueue()
 	{
@@ -346,8 +351,8 @@ public class IdentifyingSoullessScript : MonoBehaviour
 		ActiveBorder = false;
 		Enterable = true;
 	}
-	
-	IEnumerator TheCorrect()
+
+    IEnumerator TheCorrect()
 	{
 		string Analysis = TextBox.text;
 		TextBox.text = "";
@@ -356,10 +361,10 @@ public class IdentifyingSoullessScript : MonoBehaviour
 			Stages++;
 			Playable = false;
 			Enterable = false;
-			if (Stages == 3)
-			{
-				Animating1 = true;
-				Debug.LogFormat("[Identifying Soulless #{0}] You submitted {1}, and successfully identified three sections in a row.", moduleId, Analysis);
+            if (Stages == 3)
+            {
+                Animating1 = true;
+                Debug.LogFormat("[Identifying Soulless #{0}] You submitted {1}, and successfully identified three sections in a row.", moduleId, Analysis);
                 if (Bomb.GetTime() < 60)
                 {
                     Audio.PlaySoundAtTransform(NotBuffer[10].name, transform);
@@ -496,19 +501,19 @@ public class IdentifyingSoullessScript : MonoBehaviour
                     LightBulbs[1].material = TheLights[1];
                     LightBulbs[2].material = TheLights[1];
                 }
-                    Debug.LogFormat("[Identifying Soulless #{0}] The module has been solved. Great job.", moduleId);
-                    Module.HandlePass();
-                    Animating1 = false;
-			}
-			
-			else
-			{
-				Debug.LogFormat("[Identifying Soulless #{0}] You submitted {1}. That matches what was played. Stage passed.", moduleId, Analysis);
-				Animating1 = true;
+                Debug.LogFormat("[Identifying Soulless #{0}] The module has been solved. Great job.", moduleId);
+                Module.HandlePass();
+                Animating1 = false;
+            }
+
+            else
+            {
+                Debug.LogFormat("[Identifying Soulless #{0}] You submitted {1}. That matches what was played. Stage passed.", moduleId, Analysis);
+                Animating1 = true;
                 if (Analysis == "Message To Blue")
                 {
                     Audio.PlaySoundAtTransform(NotBuffer[9].name, transform);
-                    LightBulbs[Stages-1].material = TheLights[1];
+                    LightBulbs[Stages - 1].material = TheLights[1];
                     TextBox.text = "Message To Blue:";
                     yield return new WaitForSecondsRealtime(0.27f);
                     TextBox.text += " H";
@@ -541,7 +546,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
                 }
                 else if (Analysis == "Break These Chains")
                 {
-					Audio.PlaySoundAtTransform(NotBuffer[11].name, transform);
+                    Audio.PlaySoundAtTransform(NotBuffer[11].name, transform);
                     LightBulbs[Stages - 1].material = TheLights[1];
                     TextBox.text = "Break these chains";
                     yield return new WaitForSeconds(1.125f);
@@ -561,8 +566,9 @@ public class IdentifyingSoullessScript : MonoBehaviour
                     yield return new WaitForSeconds(1.5f);
                     TextBox.text = "";
                 }
-                else {
-					AudioClip clip;
+                else
+                {
+                    AudioClip clip;
                     if (PlayTheSection.name == "Machinations")
                     {
                         clip = NotBuffer[6];
@@ -577,8 +583,8 @@ public class IdentifyingSoullessScript : MonoBehaviour
                     }
                     else
                         clip = NotBuffer[2];
-					Audio.PlaySoundAtTransform(clip.name, transform);
-					float time = 0f;
+                    Audio.PlaySoundAtTransform(clip.name, transform);
+                    float time = 0f;
                     while (time < clip.length)
                     {
                         LightBulbs[Stages - 1].material = TheLights[1];
@@ -589,18 +595,22 @@ public class IdentifyingSoullessScript : MonoBehaviour
                     }
                     LightBulbs[Stages - 1].material = TheLights[1];
                 }
-				Playable = true;
-				Toggleable = true;
-				Animating1 = false;
-			}
+                Playable = true;
+                Toggleable = true;
+                Animating1 = false;
+            }
 		}
 		
 		else
 		{
 			Debug.LogFormat("[Identifying Soulless #{0}] You submitted {1}. That's sad.", moduleId, Analysis);
-			Animating1 = true;
-			Audio.PlaySoundAtTransform(NotBuffer[4].name, transform);
-			Enterable = false;
+            StrikeIncoming = true;
+            Animating1 = true;
+
+            StrikeAudoReference = Audio.PlaySoundAtTransformWithRef(NotBuffer[4].name, transform);
+            Audio.PlaySoundAtTransform(NotBuffer[4].name, transform);
+            StartCoroutine(StopStrikeAudio());
+            Enterable = false;
 			
 			LightBulbs[0].material = TheLights[2];
 			LightBulbs[1].material = TheLights[0];
@@ -657,7 +667,8 @@ public class IdentifyingSoullessScript : MonoBehaviour
 			Toggleable = true;
 			Animating1 = false;
 			Module.HandleStrike();
-		}
+            StrikeIncoming = false;
+        }
 	}
 	
     #pragma warning disable 414
@@ -669,8 +680,10 @@ public class IdentifyingSoullessScript : MonoBehaviour
 	bool ActiveBorder = false;
 	bool Animating1 = false;
 	string Current = "";
-	
-	IEnumerator ProcessTwitchCommand(string command)
+
+    bool StrikeIncoming = false;
+
+    IEnumerator ProcessTwitchCommand(string command)
 	{
 		string[] parameters = command.Split(' ');
 		if (Regex.IsMatch(parameters[0], @"^\s*type\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
@@ -919,4 +932,66 @@ public class IdentifyingSoullessScript : MonoBehaviour
 			}
 		}
 	}
+
+    IEnumerator TwitchHandleForcedSolve()
+    {
+        if (StrikeIncoming)
+        {
+            StopAllCoroutines();
+            if (StrikeAudoReference != null)
+            {
+                StrikeAudoReference.StopSound();
+            }
+            LightBulbs[0].material = TheLights[1];
+            LightBulbs[1].material = TheLights[1];
+            LightBulbs[2].material = TheLights[1];
+            Module.HandlePass();
+            yield break;
+        }
+        int start = Stages;
+        for (int i = start; i < 3; i++)
+        {
+            while (!Playable) { yield return true; }
+            if (Toggleable)
+                Border.OnInteract();
+            while (!Enterable) { yield return true; }
+            if (TextBox.text != PlayTheSection.name)
+            {
+                int clearNum = -1;
+                for (int j = 0; j < TextBox.text.Length; j++)
+                {
+                    if (j == PlayTheSection.name.Length)
+                        break;
+                    if (TextBox.text[j] != PlayTheSection.name[j])
+                    {
+                        clearNum = j;
+                        int target = TextBox.text.Length - j;
+                        for (int k = 0; k < target; k++)
+                        {
+                            Backspace.OnInteract();
+                            yield return new WaitForSeconds(0.05f);
+                        }
+                        break;
+                    }
+                }
+                if (clearNum == -1)
+                {
+                    if (TextBox.text.Length > PlayTheSection.name.Length)
+                    {
+                        while (TextBox.text.Length > PlayTheSection.name.Length)
+                        {
+                            Backspace.OnInteract();
+                            yield return new WaitForSeconds(0.05f);
+                        }
+                    }
+                    else
+                        yield return ProcessTwitchCommand("type " + PlayTheSection.name.Substring(TextBox.text.Length));
+                }
+                else
+                    yield return ProcessTwitchCommand("type " + PlayTheSection.name.Substring(clearNum));
+            }
+            Enter.OnInteract();
+        }
+        while (Animating1) { yield return true; }
+    }
 }
