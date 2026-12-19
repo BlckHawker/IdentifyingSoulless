@@ -598,7 +598,6 @@ public class IdentifyingSoullessScript : MonoBehaviour
             Animating1 = true;
 
             StrikeAudoReference = Audio.PlaySoundAtTransformWithRef(NotBuffer[4].name, transform);
-            Audio.PlaySoundAtTransform(NotBuffer[4].name, transform);
             StartCoroutine(StopStrikeAudio());
             Enterable = false;
 			
