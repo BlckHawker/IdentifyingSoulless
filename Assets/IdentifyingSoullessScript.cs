@@ -6,9 +6,7 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 using KModkit;
 
-//Todo: Add keyboard support
-//Todo: Fix shift so that letters become lower case after letter click
-//Todo: Fix TP
+//Todo: Add autosolver
 //Todo: Change the yield return new WaitForSecondsRealtime(.1f); back to the orignal times
 public class IdentifyingSoullessScript : MonoBehaviour
 {
@@ -41,6 +39,29 @@ public class IdentifyingSoullessScript : MonoBehaviour
     public AudioClip[] SoullessSections;
     private AudioClip PlayTheSection;
 
+    private KeyCode[] TypableKeys =
+    {
+        KeyCode.BackQuote, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6, KeyCode.Alpha7, KeyCode.Alpha8, KeyCode.Alpha9, KeyCode.Alpha0, KeyCode.Minus, KeyCode.Equals,
+        KeyCode.Q, KeyCode.W, KeyCode.E, KeyCode.R, KeyCode.T, KeyCode.Y, KeyCode.U, KeyCode.I, KeyCode.O, KeyCode.P, KeyCode.LeftBracket, KeyCode.RightBracket, KeyCode.Backslash,
+        KeyCode.A, KeyCode.S, KeyCode.D, KeyCode.F, KeyCode.G, KeyCode.H, KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.Semicolon, KeyCode.Quote,
+        KeyCode.Z, KeyCode.X, KeyCode.C, KeyCode.V, KeyCode.B, KeyCode.N, KeyCode.M, KeyCode.Comma, KeyCode.Period, KeyCode.Slash,
+    };
+
+    private KeyCode[] ShiftKeys =
+    {
+        KeyCode.LeftShift, KeyCode.RightShift,
+    };
+
+    private KeyCode[] UselessKeys =
+    {
+        KeyCode.Tab, KeyCode.CapsLock, KeyCode.LeftControl, KeyCode.LeftWindows,  KeyCode.LeftAlt, KeyCode.RightAlt, KeyCode.RightWindows, KeyCode.Menu, KeyCode.RightControl,
+    };
+
+    private KeyCode[] OtherKeys =
+    {
+        KeyCode.Backspace, KeyCode.Return, KeyCode.Space, KeyCode.CapsLock
+    };
+
     string[][] ChangedText = new string[4][]{
         new string[47] {"`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", "\\", "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/"},
         new string[47] {"~", "!", "@", "#", "$", "%", "^", "&", "*", "(", ")", "_", "+", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "{", "}", "|", "A", "S", "D", "F", "G", "H", "J", "K", "L", ":", "\"", "Z", "X", "C", "V", "B", "N", "M", "<", ">", "?"},
@@ -48,6 +69,7 @@ public class IdentifyingSoullessScript : MonoBehaviour
         new string[47] {"~", "!", "@", "#", "$", "%", "^", "&", "*", "(", ")", "_", "+", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "{", "}", "|", "a", "s", "d", "f", "g", "h", "j", "k", "l", ":", "\"", "z", "x", "c", "v", "b", "n", "m", "<", ">", "?"}
     };
 
+    bool focused;
     bool Playable = false;
 	bool Enterable = false;
 	bool Toggleable = true;
@@ -88,12 +110,15 @@ public class IdentifyingSoullessScript : MonoBehaviour
 		for (int c = 0; c < UselessButtons.Count(); c++)
         {
             int Useless = c;
-            UselessButtons[Useless].OnInteract += delegate
+            if (Useless != 1)
             {
-                UselessButtons[Useless].AddInteractionPunch(.2f);
-				Audio.PlaySoundAtTransform(NotBuffer[1].name, transform);
-				return false;
-            };
+                UselessButtons[Useless].OnInteract += delegate
+                {
+                    UselessButtons[Useless].AddInteractionPunch(.2f);
+                    Audio.PlaySoundAtTransform(NotBuffer[1].name, transform);
+                    return false;
+                };
+            }
         }
 		
 		Backspace.OnInteract += delegate () { PressBackspace(); return false; };
@@ -101,6 +126,10 @@ public class IdentifyingSoullessScript : MonoBehaviour
 		SpaceBar.OnInteract += delegate () { PressSpaceBar(); return false; };
 		Border.OnInteract += delegate () { PressBorder(); return false; };
         UselessButtons[1].OnInteract += delegate () { PressCapsLock(); return false; };
+        GetComponent<KMSelectable>().OnFocus += delegate () { focused = true; };
+        GetComponent<KMSelectable>().OnDefocus += delegate () { focused = false; };
+        if (Application.isEditor)
+            focused = true;
     }
 	
 	
@@ -109,6 +138,53 @@ public class IdentifyingSoullessScript : MonoBehaviour
 		this.GetComponent<KMSelectable>().UpdateChildren();
 		Module.OnActivate += Introduction;
 	}
+
+    void Update()
+    {
+        if (focused)
+        {
+            for (int i = 0; i < TypableKeys.Count(); i++)
+            {
+                if (Input.GetKeyDown(TypableKeys[i]))
+                {
+                    TypableText[i].OnInteract();
+                }
+            }
+            for (int j = 0; j < ShiftKeys.Count(); j++)
+            {
+                if ((Input.GetKeyDown(ShiftKeys[j]) && !Shifted) || Input.GetKeyUp(ShiftKeys[j]))
+                {
+                    ShiftButtons[j].OnInteract();
+                }
+            }
+            for (int k = 0; k < UselessKeys.Count(); k++)
+            {
+                if (Input.GetKeyDown(UselessKeys[k]) && k != 1)
+                {
+                    UselessButtons[k].OnInteract();
+                }
+            }
+            for (int l = 0; l < OtherKeys.Count(); l++)
+            {
+                if (Input.GetKeyDown(OtherKeys[l]))
+                {
+                    switch (l)
+                    {
+                        case 0:
+                            Backspace.OnInteract(); break;
+                        case 1:
+                            Enter.OnInteract(); break;
+                        case 2:
+                            SpaceBar.OnInteract(); break;
+                        case 3:
+                            UselessButtons[1].OnInteract(); break;
+                        default:
+                            break;
+                    }
+                }
+            }
+        }
+    }
 
     void Introduction()
 	{
@@ -150,13 +226,9 @@ public class IdentifyingSoullessScript : MonoBehaviour
 				if (width > 0.28)
 				{
 					string Copper = TextBox.text;
-					Copper = Copper.Remove(Copper.Length - 1);
-					TextBox.text = Copper;
-				}
+                    TextBox.text = Copper.Remove(Copper.Length - 1);
+                }
 			}
-
-			if (Shifted)
-				Shifted = false;
 		}
 	}
 	
